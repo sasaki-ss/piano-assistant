@@ -58,10 +58,10 @@ describe('コード：ルート C の全タイプ', () => {
     expect(names(spellChord(note('C'), chord))).toEqual(expected[id]);
   });
 
-  it('ボタン名はタイプ表の表記どおり', () => {
+  it('コード名はタイプ表の表記どおり（m7b5 は ♭ で書く）', () => {
     expect(CHORDS.map((c) => chordName(note('C'), c))).toEqual([
       'C', 'Cm', 'Cdim', 'Caug',
-      'C7', 'Cmaj7', 'Cm7', 'Cdim7', 'Cm7b5', 'CmMaj7',
+      'C7', 'Cmaj7', 'Cm7', 'Cdim7', 'Cm7♭5', 'CmMaj7',
       'C9', 'Cmaj9', 'Cm9', 'Cadd9',
       'Csus2', 'Csus4',
       'C6', 'Cm6',
@@ -74,6 +74,10 @@ describe('コード：押さえる鍵盤の位置', () => {
     expect(chordKeyOffsets(0, findChord('9'))).toEqual([0, 4, 7, 10, 14]);
     expect(chordKeyOffsets(5, findChord('add9'))).toEqual([5, 9, 12, 19]);
     expect(chordKeyOffsets(11, findChord('maj9'))).toEqual([11, 15, 18, 22, 25]);
+  });
+
+  it('鍵盤は C から 2 オクターブ上の E までの 29 鍵', () => {
+    expect(KEYBOARD_KEY_COUNT).toBe(29);
   });
 
   it('どのルート・タイプでも、ルートが最初のオクターブにあり 29 鍵に収まる', () => {

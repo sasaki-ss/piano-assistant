@@ -50,19 +50,9 @@ function drawKey(offset: number, view: KeyView): SVGGElement {
   const group = svgEl('g', { class: `key key--${black ? 'black' : 'white'} key--${view.highlight}` });
   group.append(svgEl('rect', { x, y: 0, width, height, rx: black ? 1.5 : 2 }));
   const label = svgEl('text', { x: x + width / 2, y: height - (black ? 6 : 8), class: 'key__label' });
-  appendLabelText(label, view.label);
+  label.textContent = view.label;
   group.append(label);
   return group;
-}
-
-/** ♯・♭ は字幅が広く黒鍵からはみ出すので、幹音名より小さく描く */
-function appendLabelText(label: SVGTextElement, text: string): void {
-  const [letter, ...accidentals] = [...text];
-  label.append(letter ?? '');
-  if (accidentals.length === 0) return;
-  const accidental = svgEl('tspan', { class: 'key__accidental' });
-  accidental.textContent = accidentals.join('');
-  label.append(accidental);
 }
 
 export function renderKeyboard({ keyCount, ariaLabel, keyAt }: KeyboardProps): SVGSVGElement {

@@ -4,7 +4,8 @@
   --text: #1d1f23;
   --muted: #5b616b;
   --border: #d3d7dd;
-  font-family: system-ui, -apple-system, 'Segoe UI', 'Hiragino Sans', 'Yu Gothic UI', sans-serif;
+  /* 和文フォントの ♯・♭ は全角幅で「E ♭」と間が空くため、欧文の記号フォントを先に当てる */
+  font-family: -apple-system, 'Segoe UI', 'Segoe UI Symbol', system-ui, 'Hiragino Sans', 'Yu Gothic UI', sans-serif;
   color: var(--text);
   background: var(--bg);
 }
@@ -123,12 +124,7 @@ body {
 
 .key--black .key__label {
   font-size: 9.5px;
-  letter-spacing: -0.5px;
   fill: #e9ebee;
-}
-
-.key__accidental {
-  font-size: 0.72em;
 }
 
 .key--normal .key__label {
@@ -231,6 +227,23 @@ body {
   color: #fff;
   background: var(--accent);
   border-color: var(--accent);
+}
+
+.preset--toggle {
+  min-width: 44px;
+  border-style: dashed;
+  border-radius: 14px;
+}
+
+.preset--toggle[aria-pressed='true'] {
+  border-style: solid;
+}
+
+.preset:disabled {
+  color: #a3a8b0;
+  background: #f3f4f6;
+  border-color: #dfe2e6;
+  cursor: not-allowed;
 }
 
 @media (max-width: 480px) {
