@@ -3,6 +3,7 @@ import { isBlackKey } from '../theory/notes';
 const WHITE_WIDTH = 24;
 const WHITE_HEIGHT = 104;
 const BLACK_WIDTH = 14;
+const LONG_LABEL_PADDING = 3;
 const BLACK_HEIGHT = 66;
 const STROKE_MARGIN = 1;
 
@@ -50,6 +51,11 @@ function drawKey(offset: number, view: KeyView): SVGGElement {
   const group = svgEl('g', { class: `key key--${black ? 'black' : 'white'} key--${view.highlight}` });
   group.append(svgEl('rect', { x, y: 0, width, height, rx: black ? 1.5 : 2 }));
   const label = svgEl('text', { x: x + width / 2, y: height - (black ? 6 : 8), class: 'key__label' });
+  // 「C♭♭」のような 3 文字の音名は黒鍵に収まらないので、鍵の幅に合わせて横に詰める
+  if ([...view.label].length > 2) {
+    label.setAttribute('textLength', String(width - LONG_LABEL_PADDING));
+    label.setAttribute('lengthAdjust', 'spacingAndGlyphs');
+  }
   label.textContent = view.label;
   group.append(label);
   return group;

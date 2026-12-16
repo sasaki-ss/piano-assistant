@@ -117,24 +117,23 @@ body {
 
 .key__label {
   font-size: 12px;
+  font-weight: 700;
   text-anchor: middle;
   fill: #5b616b;
   user-select: none;
 }
 
 .key--black .key__label {
-  font-size: 9.5px;
+  font-size: 8.5px;
   fill: #e9ebee;
 }
 
 .key--normal .key__label {
   fill: var(--hl-text);
-  font-weight: 700;
 }
 
 .key--strong .key__label {
   fill: var(--hl-strong-text);
-  font-weight: 700;
 }
 
 .degrees {

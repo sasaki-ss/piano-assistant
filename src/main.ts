@@ -4,4 +4,5 @@ import { createScaleView } from './ui/scaleView';
 
 const app = document.querySelector<HTMLElement>('#app');
 if (!app) throw new Error('#app が見つからない');
-app.append(createScaleView(), createChordView());
+const chordView = createChordView();
+app.append(createScaleView(chordView.setScaleTones), chordView.element);

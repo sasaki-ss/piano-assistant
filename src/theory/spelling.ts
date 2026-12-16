@@ -87,16 +87,23 @@ export function directionOf(notes: readonly SpelledNote[]): AccidentalDirection 
   return notes.some((n) => n.accidental < 0) ? 'flat' : 'sharp';
 }
 
-/** スケールビューの向き。キーの調号で決める */
-export function keySignatureDirection(tonic: SpelledNote, mode: Mode): AccidentalDirection {
-  return directionOf(spellDegrees(tonic, SIGNATURE_INTERVALS[mode]));
+/** スケールの構成音をルートにするときはスケールと同じ綴り。ただし三重 ♯・♭ が出るコードとスケール外の音は読みやすい方 */
+export function chordRootIn(pc: number, chord: ChordDefinition, scaleTones: readonly SpelledNote[]): SpelledNote {
+  const inScale = scaleTones.find((n) => pitchClass(n) === pc);
+  if (inScale && spellChord(inScale, chord).every((n) => Math.abs(n.accidental) <= 2)) return inScale;
+  return chooseChordRoot(pc, chord);
 }
 
-/** 白鍵は常に幹音名。黒鍵は構成音ならその綴り、そうでなければ向きに合わせて ♯ か ♭ */
+/** 白鍵は常に幹音名、黒鍵は構成音の綴り */
+export function toneLabel(pc: number, tone: SpelledNote): string {
+  return naturalLetterOf(pc) ?? formatNote(tone);
+}
+
+/** 構成音でない黒鍵は向きに合わせて ♯ か ♭ */
 export function keyLabel(pc: number, tone: SpelledNote | undefined, direction: AccidentalDirection): string {
+  if (tone) return toneLabel(pc, tone);
   const natural = naturalLetterOf(pc);
   if (natural) return natural;
-  if (tone) return formatNote(tone);
   const [sharp, flat] = CANDIDATES[pc];
   return formatNote(direction === 'flat' ? flat : sharp);
 }

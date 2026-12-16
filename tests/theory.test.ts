@@ -2,15 +2,16 @@ import { describe, expect, it } from 'vitest';
 import { CHORDS, chordKeyOffsets, chordName, findChord, spellChord } from '../src/theory/chords';
 import { KEYBOARD_KEY_COUNT, chordKeys, scaleKeys } from '../src/theory/keys';
 import { LETTERS, formatNote, isBlackKey, mod, note, pitchClass, type SpelledNote } from '../src/theory/notes';
-import { SCALES, SIGNATURE_INTERVALS, findScale, spellDegrees, spellScale } from '../src/theory/scales';
+import { SCALES, findScale, spellScale } from '../src/theory/scales';
 import {
   PITCH_CLASSES,
   chooseChordRoot,
   chooseTonic,
+  chordRootIn,
   directionOf,
   keyLabel,
-  keySignatureDirection,
   pitchClassOptionLabel,
+  toneLabel,
 } from '../src/theory/spelling';
 
 const names = (notes: readonly SpelledNote[]) => notes.map(formatNote);
@@ -164,20 +165,14 @@ describe('スケール：4 種 × 12 キーの構成音', () => {
 });
 
 describe('鍵盤の音名', () => {
-  it('キーの調号で黒鍵の向きが決まる', () => {
-    expect(keySignatureDirection(note('C'), 'major')).toBe('sharp');
-    expect(keySignatureDirection(note('F'), 'major')).toBe('flat');
-    expect(keySignatureDirection(note('A'), 'minor')).toBe('sharp');
-    expect(keySignatureDirection(note('D'), 'minor')).toBe('flat');
-    expect(keySignatureDirection(note('F', 1), 'major')).toBe('sharp');
-  });
-
   it('コードは構成音に ♭ があれば ♭ 向き', () => {
     expect(directionOf(spellChord(note('C'), findChord('minor')))).toBe('flat');
     expect(directionOf(spellChord(note('C'), findChord('major')))).toBe('sharp');
   });
 
   it('白鍵は綴りに関係なく幹音名', () => {
+    expect(toneLabel(5, note('E', 1))).toBe('F');
+    expect(toneLabel(1, note('D', -1))).toBe('D♭');
     expect(keyLabel(5, note('E', 1), 'sharp')).toBe('F');
     expect(keyLabel(9, note('B', -2), 'flat')).toBe('A');
     expect(keyLabel(0, undefined, 'flat')).toBe('C');
@@ -190,7 +185,8 @@ describe('鍵盤の音名', () => {
   });
 
   it('F♯dim7 で押さえない上の F♯ は、♭ 向きに合わせて G♭ と書く', () => {
-    const keys = chordKeys(6, findChord('dim7'));
+    const dim7 = findChord('dim7');
+    const keys = chordKeys(chooseChordRoot(6, dim7), dim7);
     expect(keys[6]).toEqual({ label: 'F♯', pressed: true });
     expect(keys[15]).toEqual({ label: 'E♭', pressed: true });
     expect(keys[18]).toEqual({ label: 'G♭', pressed: false });
@@ -208,37 +204,109 @@ describe('鍵盤の音名と光り方：全組合せを約束の規則と突き�
   const FLAT_NAMES = ['C', 'D♭', 'D', 'E♭', 'E', 'F', 'G♭', 'G', 'A♭', 'A', 'B♭', 'B'];
   const unlitName = (pc: number, flat: boolean) => (flat ? FLAT_NAMES : SHARP_NAMES)[pc];
 
-  it('コード：押さえる鍵盤だけ光る。黒鍵は押さえていれば構成音の綴り、それ以外は構成音に ♭ があれば ♭', () => {
+  // スケールの構成音として出てくる綴りも、ルートに使われうるので全部含める
+  const chordRoots = (chord: (typeof CHORDS)[number]) => {
+    const roots = new Map<string, SpelledNote>();
     for (const pc of PITCH_CLASSES) {
-      for (const chord of CHORDS) {
-        const notes = spellChord(chooseChordRoot(pc, chord), chord);
+      const root = chooseChordRoot(pc, chord);
+      roots.set(formatNote(root), root);
+    }
+    for (const scale of SCALES) {
+      for (const pc of PITCH_CLASSES) {
+        for (const tone of spellScale(chooseTonic(pc, scale.mode), scale)) {
+          const root = chordRootIn(pitchClass(tone), chord, spellScale(chooseTonic(pc, scale.mode), scale));
+          roots.set(formatNote(root), root);
+        }
+      }
+    }
+    return [...roots.values()];
+  };
+
+  it('コード：押さえる鍵盤だけ光る。黒鍵は押さえていれば構成音の綴り、それ以外は構成音に ♭ があれば ♭', () => {
+    for (const chord of CHORDS) {
+      for (const root of chordRoots(chord)) {
+        const pc = pitchClass(root);
+        const notes = spellChord(root, chord);
         const pressed = new Map(chordKeyOffsets(pc, chord).map((o, i) => [o, formatNote(notes[i])]));
         const flat = notes.some((n) => n.accidental < 0);
-        const keys = chordKeys(pc, chord);
+        const keys = chordKeys(root, chord);
         expect(keys).toHaveLength(KEYBOARD_KEY_COUNT);
         keys.forEach((key, offset) => {
           const keyPc = offset % 12;
           const expected = isBlackKey(keyPc) ? (pressed.get(offset) ?? unlitName(keyPc, flat)) : SHARP_NAMES[keyPc];
-          expect({ offset, ...key }).toEqual({ offset, label: expected, pressed: pressed.has(offset) });
+          expect({ root: formatNote(root), offset, ...key }).toEqual({
+            root: formatNote(root),
+            offset,
+            label: expected,
+            pressed: pressed.has(offset),
+          });
         });
       }
     }
   });
 
-  it('スケール：構成音はどのオクターブでも光り、主音は別扱い。黒鍵は構成音なら綴り、それ以外は調号が ♭ 系なら ♭', () => {
+  it('スケール：構成音はどのオクターブでも光り、主音は別扱い。音名は構成音だけに出し、黒鍵は構成音の綴り', () => {
     for (const scale of SCALES) {
       for (const pc of PITCH_CLASSES) {
         const tonic = chooseTonic(pc, scale.mode);
         const tones = new Map(spellScale(tonic, scale).map((n) => [pitchClass(n), formatNote(n)]));
-        const flat = spellDegrees(tonic, SIGNATURE_INTERVALS[scale.mode]).some((n) => n.accidental < 0);
         const keys = scaleKeys(pc, scale);
         expect(keys).toHaveLength(KEYBOARD_KEY_COUNT);
         keys.forEach((key, offset) => {
           const keyPc = offset % 12;
-          const expectedLabel = isBlackKey(keyPc) ? (tones.get(keyPc) ?? unlitName(keyPc, flat)) : SHARP_NAMES[keyPc];
+          const tone = tones.get(keyPc);
+          const expectedLabel = tone === undefined ? '' : isBlackKey(keyPc) ? tone : SHARP_NAMES[keyPc];
           const expectedRole = !tones.has(keyPc) ? 'none' : keyPc === pc ? 'tonic' : 'tone';
           expect({ offset, ...key }).toEqual({ offset, label: expectedLabel, role: expectedRole });
         });
+      }
+    }
+  });
+});
+
+describe('コードのルートをスケールの音から選ぶ', () => {
+  const tonesOf = (scaleId: string, pc: number) => {
+    const scale = findScale(scaleId);
+    return spellScale(chooseTonic(pc, scale.mode), scale);
+  };
+
+  it.each([
+    ['D♭ メジャーの 4 度は G♭', 'major', 1, 6, 'major', 'G♭', ['G♭', 'B♭', 'D♭']],
+    ['F♯ メジャーの 7 度は E♯', 'major', 6, 5, 'dim', 'E♯dim', ['E♯', 'G♯', 'B']],
+    ['G メジャーの 7 度は F♯', 'major', 7, 6, 'm7b5', 'F♯m7♭5', ['F♯', 'A', 'C', 'E']],
+    ['C マイナーの 6 度は A♭', 'natural-minor', 0, 8, 'maj7', 'A♭maj7', ['A♭', 'C', 'E♭', 'G']],
+    ['スケール外の音は今までの規則（C メジャーで C♯/D♭ → D♭）', 'major', 0, 1, 'major', 'D♭', ['D♭', 'F', 'A♭']],
+    ['三重 ♭ が出るときは今までの規則（E♭ マイナーの C♭ に dim7 → Bdim7）', 'natural-minor', 3, 11, 'dim7', 'Bdim7', ['B', 'D', 'F', 'A♭']],
+    ['三重 ♭ が出なければスケールの綴り（E♭ マイナーの C♭ → C♭）', 'natural-minor', 3, 11, 'major', 'C♭', ['C♭', 'E♭', 'G♭']],
+  ] as const)('%s', (_, scaleId, keyPc, rootPc, chordId, name, expected) => {
+    const chord = findChord(chordId);
+    const root = chordRootIn(rootPc, chord, tonesOf(scaleId, keyPc));
+    expect(chordName(root, chord)).toBe(name);
+    expect(names(spellChord(root, chord))).toEqual(expected);
+  });
+
+  it('E♯dim の鍵盤：白鍵の E♯ は F と書いて光らせる', () => {
+    const dim = findChord('dim');
+    const keys = chordKeys(chordRootIn(5, dim, tonesOf('major', 6)), dim);
+    expect(keys[5]).toEqual({ label: 'F', pressed: true });
+    expect(keys[8]).toEqual({ label: 'G♯', pressed: true });
+    expect(keys[11]).toEqual({ label: 'B', pressed: true });
+  });
+
+  it('全スケール・全キー・全構成音・全コード：音の高さは保ち、三重 ♯・♭ は出さない', () => {
+    for (const scale of SCALES) {
+      for (const keyPc of PITCH_CLASSES) {
+        const tones = tonesOf(scale.id, keyPc);
+        for (const tone of tones) {
+          for (const chord of CHORDS) {
+            const root = chordRootIn(pitchClass(tone), chord, tones);
+            const notes = spellChord(root, chord);
+            const scaleSpelled = spellChord(tone, chord).every((n) => Math.abs(n.accidental) <= 2);
+            expect(pitchClass(root)).toBe(pitchClass(tone));
+            expect(formatNote(root)).toBe(formatNote(scaleSpelled ? tone : chooseChordRoot(pitchClass(tone), chord)));
+            expect(notes.every((n) => Math.abs(n.accidental) <= 2)).toBe(true);
+          }
+        }
       }
     }
   });
