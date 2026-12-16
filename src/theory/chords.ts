@@ -59,7 +59,7 @@ export function chordMode(chord: ChordDefinition): Mode {
   return chord.tones.some((t) => t.degree === 3 && t.semitones === 3) ? 'minor' : 'major';
 }
 
-/** 基本形の押鍵位置。ルート直下の C を 0 とした半音数 */
-export function chordKeyOffsets(rootPitchClass: number, chord: ChordDefinition): number[] {
-  return chord.tones.map((t) => rootPitchClass + t.semitones);
+/** 基本形の押鍵位置。ルートの位置に各構成音の半音数を足す */
+export function chordKeyOffsets(rootOffset: number, chord: ChordDefinition): number[] {
+  return chord.tones.map((t) => rootOffset + t.semitones);
 }

@@ -1,3 +1,4 @@
+import { rangeOffsets, type KeyRange } from '../theory/keys';
 import { isBlackKey } from '../theory/notes';
 
 const WHITE_WIDTH = 24;
@@ -19,9 +20,8 @@ export interface KeyView {
 }
 
 export interface KeyboardProps {
-  keyCount: number;
+  range: KeyRange;
   ariaLabel: string;
-  /** offset は鍵盤の左端の C を 0 とした半音数 */
   keyAt: (offset: number) => KeyView;
 }
 
@@ -38,15 +38,20 @@ function svgEl<K extends keyof SVGElementTagNameMap>(
   return element;
 }
 
-function drawKey(offset: number, view: KeyView): SVGGElement {
+/** 一番低い C の左端から測った鍵の左端 */
+function keyLeft(offset: number): number {
   const pc = offset % 12;
-  const black = isBlackKey(pc);
   const octaveLeft = Math.floor(offset / 12) * 7 * WHITE_WIDTH;
-  const width = black ? BLACK_WIDTH : WHITE_WIDTH;
-  const height = black ? BLACK_HEIGHT : WHITE_HEIGHT;
-  const x = black
+  return isBlackKey(pc)
     ? octaveLeft + BLACK_CENTER[pc] * WHITE_WIDTH - BLACK_WIDTH / 2
     : octaveLeft + WHITE_INDEX[pc] * WHITE_WIDTH;
+}
+
+function drawKey(offset: number, view: KeyView, originX: number): SVGGElement {
+  const black = isBlackKey(offset);
+  const width = black ? BLACK_WIDTH : WHITE_WIDTH;
+  const height = black ? BLACK_HEIGHT : WHITE_HEIGHT;
+  const x = keyLeft(offset) - originX;
 
   const group = svgEl('g', { class: `key key--${black ? 'black' : 'white'} key--${view.highlight}` });
   group.append(svgEl('rect', { x, y: 0, width, height, rx: black ? 1.5 : 2 }));
@@ -61,8 +66,8 @@ function drawKey(offset: number, view: KeyView): SVGGElement {
   return group;
 }
 
-export function renderKeyboard({ keyCount, ariaLabel, keyAt }: KeyboardProps): SVGSVGElement {
-  const offsets = Array.from({ length: keyCount }, (_, i) => i);
+export function renderKeyboard({ range, ariaLabel, keyAt }: KeyboardProps): SVGSVGElement {
+  const offsets = rangeOffsets(range);
   const whiteOffsets = offsets.filter((o) => !isBlackKey(o));
   const blackOffsets = offsets.filter((o) => isBlackKey(o));
   const width = whiteOffsets.length * WHITE_WIDTH;
@@ -73,9 +78,10 @@ export function renderKeyboard({ keyCount, ariaLabel, keyAt }: KeyboardProps): S
     'aria-label': ariaLabel,
     class: 'keyboard__svg',
   });
+  const originX = keyLeft(range.first);
   // 黒鍵を白鍵の上に重ねるため、白鍵を先に描く
   for (const offset of [...whiteOffsets, ...blackOffsets]) {
-    svg.append(drawKey(offset, keyAt(offset)));
+    svg.append(drawKey(offset, keyAt(offset), originX));
   }
   return svg;
 }

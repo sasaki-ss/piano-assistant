@@ -11,11 +11,11 @@ import {
   type ChordRecipe,
   type ChordToggle,
 } from '../theory/chordBuilder';
-import { chordName, spellChord } from '../theory/chords';
-import { KEYBOARD_KEY_COUNT, chordKeys } from '../theory/keys';
-import { formatNote, pitchClass, type SpelledNote } from '../theory/notes';
-import { PITCH_CLASSES, chordRootIn, pitchClassOptionLabel } from '../theory/spelling';
-import { el, selectField } from './dom';
+import { chordName } from '../theory/chords';
+import { KEYBOARD_RANGE, degreeChord, degreeRoot, scaleTones } from '../theory/keys';
+import { formatNote } from '../theory/notes';
+import type { ScaleDefinition } from '../theory/scales';
+import { el } from './dom';
 import { renderKeyboard } from './keyboard';
 
 const TOGGLE_LABELS: Readonly<Record<ChordToggle, string>> = {
@@ -26,53 +26,39 @@ const TOGGLE_LABELS: Readonly<Record<ChordToggle, string>> = {
   sixth: '6',
 };
 
-const SCALE_TONE_COUNT = 7;
+const SCALE_DEGREE_COUNT = 7;
 
 export interface ChordView {
   element: HTMLElement;
-  /** スケールビューで選んでいるスケールの構成音。ルートのボタンと綴りに使う */
-  setScaleTones: (tones: readonly SpelledNote[]) => void;
+  /** スケールビューで選んでいるキーとスケール。ルートはその何度の音かで覚える */
+  setScale: (keyPitchClass: number, scale: ScaleDefinition) => void;
+}
+
+interface ChordState {
+  degree: number;
+  recipe: ChordRecipe;
+  scale?: { keyPitchClass: number; definition: ScaleDefinition };
 }
 
 export function createChordView(): ChordView {
-  const state: { rootPitchClass: number; recipe: ChordRecipe; scaleTones: readonly SpelledNote[] } = {
-    rootPitchClass: 0,
-    recipe: recipeOf('major'),
-    scaleTones: [],
-  };
+  const state: ChordState = { degree: 0, recipe: recipeOf('major') };
 
   const section = el('section', 'view view--chord');
   const header = el('div', 'view__header');
   const current = el('p', 'chord-current');
-  const rootField = selectField(
-    'ルート',
-    PITCH_CLASSES.map((pc) => ({ value: String(pc), label: pitchClassOptionLabel(pc) })),
-    String(state.rootPitchClass),
-    (value) => {
-      state.rootPitchClass = Number(value);
-      render();
-    },
-  );
-  const rootSelect = rootField.querySelector('select');
-  if (!rootSelect) throw new Error('ルートの選択欄が見つからない');
-  const syncRootSelect = () => {
-    rootSelect.value = String(state.rootPitchClass);
-  };
-  header.append(el('h2', 'view__title', 'コード'), rootField, current);
+  header.append(el('h2', 'view__title', 'コード'), current);
 
-  const scaleRootButtons: HTMLButtonElement[] = [];
-  const scaleRootRow = el('div', 'preset-group__buttons');
-  for (let degree = 0; degree < SCALE_TONE_COUNT; degree++) {
+  const rootButtons: HTMLButtonElement[] = [];
+  const rootRow = el('div', 'preset-group__buttons');
+  for (let degree = 0; degree < SCALE_DEGREE_COUNT; degree++) {
     const button = el('button', 'preset');
     button.type = 'button';
     button.addEventListener('click', () => {
-      const tone = state.scaleTones[degree];
-      if (!tone) return;
-      state.rootPitchClass = pitchClass(tone);
+      state.degree = degree;
       render();
     });
-    scaleRootButtons.push(button);
-    scaleRootRow.append(button);
+    rootButtons.push(button);
+    rootRow.append(button);
   }
 
   const baseButtons = new Map<ChordBase, HTMLButtonElement>();
@@ -103,28 +89,30 @@ export function createChordView(): ChordView {
     toggleRow.append(button);
   }
 
-  const scaleRootGroup = el('div', 'preset-group');
-  scaleRootGroup.append(el('span', 'preset-group__label', 'ルート（スケールの音）'), scaleRootRow);
+  const rootGroup = el('div', 'preset-group');
+  rootGroup.append(el('span', 'preset-group__label', 'ルート'), rootRow);
   const baseGroup = el('div', 'preset-group');
   baseGroup.append(el('span', 'preset-group__label', '基本和音'), baseRow);
   const toggleGroup = el('div', 'preset-group');
   toggleGroup.append(el('span', 'preset-group__label', '追加・変化'), toggleRow);
   const presets = el('div', 'presets');
-  presets.append(scaleRootGroup, baseGroup, toggleGroup);
+  presets.append(rootGroup, baseGroup, toggleGroup);
 
   const keyboardHost = el('div', 'keyboard');
   section.append(header, presets, keyboardHost);
 
   function render(): void {
-    syncRootSelect();
-    scaleRootButtons.forEach((button, degree) => {
-      const tone = state.scaleTones[degree];
-      button.textContent = tone ? formatNote(tone) : '';
-      button.setAttribute('aria-pressed', String(tone !== undefined && pitchClass(tone) === state.rootPitchClass));
+    // スケールビューから最初のスケールが届くまでは描かない
+    if (!state.scale) return;
+    const { keyPitchClass, definition: scale } = state.scale;
+
+    scaleTones(keyPitchClass, scale).forEach((tone, degree) => {
+      rootButtons[degree].textContent = formatNote(tone);
+      rootButtons[degree].setAttribute('aria-pressed', String(degree === state.degree));
     });
     for (const [base, button] of baseButtons) {
       const chord = baseChord(base);
-      button.textContent = chordName(chordRootIn(state.rootPitchClass, chord, state.scaleTones), chord);
+      button.textContent = chordName(degreeRoot(keyPitchClass, scale, state.degree, chord), chord);
       button.setAttribute('aria-pressed', String(state.recipe.base === base));
     }
     for (const [toggle, button] of toggleButtons) {
@@ -134,27 +122,29 @@ export function createChordView(): ChordView {
 
     const chord = resolveChord(state.recipe);
     if (!chord) throw new Error('作れない組み合わせの状態になった');
-    const root = chordRootIn(state.rootPitchClass, chord, state.scaleTones);
+    const { root, notes, keys } = degreeChord(keyPitchClass, scale, state.degree, chord);
     const name = chordName(root, chord);
-    const toneText = spellChord(root, chord).map(formatNote).join('・');
-    const keys = chordKeys(root, chord, KEYBOARD_KEY_COUNT);
+    const toneText = notes.map(formatNote).join('・');
+    const keyByOffset = new Map(keys.map((key) => [key.offset, key]));
 
     current.replaceChildren(el('strong', 'chord-current__name', name), el('span', 'chord-current__tones', toneText));
 
     keyboardHost.replaceChildren(
       renderKeyboard({
-        keyCount: keys.length,
+        range: KEYBOARD_RANGE,
         ariaLabel: `${name}: ${toneText}`,
-        keyAt: (offset) => ({ label: keys[offset].label, highlight: keys[offset].pressed ? 'normal' : 'none' }),
+        keyAt: (offset) => {
+          const key = keyByOffset.get(offset);
+          return { label: key?.label ?? '', highlight: key?.pressed ? 'normal' : 'none' };
+        },
       }),
     );
   }
 
-  render();
   return {
     element: section,
-    setScaleTones: (tones) => {
-      state.scaleTones = tones;
+    setScale: (keyPitchClass, definition) => {
+      state.scale = { keyPitchClass, definition };
       render();
     },
   };

@@ -1,7 +1,7 @@
-import { KEYBOARD_KEY_COUNT, scaleKeys, type ScaleKeyRole } from '../theory/keys';
-import { formatNote, type SpelledNote } from '../theory/notes';
-import { SCALES, findScale, spellScale } from '../theory/scales';
-import { PITCH_CLASSES, chooseTonic, pitchClassOptionLabel } from '../theory/spelling';
+import { KEYBOARD_RANGE, scaleKeys, scaleTones, type ScaleKeyRole } from '../theory/keys';
+import { formatNote } from '../theory/notes';
+import { SCALES, findScale, type ScaleDefinition } from '../theory/scales';
+import { PITCH_CLASSES, pitchClassOptionLabel } from '../theory/spelling';
 import { el, selectField } from './dom';
 import { renderKeyboard, type KeyHighlight } from './keyboard';
 
@@ -11,12 +11,20 @@ const HIGHLIGHT_BY_ROLE: Readonly<Record<ScaleKeyRole, KeyHighlight>> = {
   none: 'none',
 };
 
-/** onScaleChange は表示を更新するたびに、そのスケールの構成音（1 度から順）を受け取る */
-export function createScaleView(onScaleChange: (tones: readonly SpelledNote[]) => void): HTMLElement {
+function legendItem(highlight: KeyHighlight, text: string): HTMLLIElement {
+  const item = el('li', 'legend__item');
+  item.append(el('span', `legend__swatch legend__swatch--${highlight}`), text);
+  return item;
+}
+
+/** onScaleChange は表示を更新するたびに、選ばれているキーとスケールを受け取る */
+export function createScaleView(onScaleChange: (keyPitchClass: number, scale: ScaleDefinition) => void): HTMLElement {
   const state = { keyPitchClass: 0, scaleId: SCALES[0].id };
 
   const section = el('section', 'view view--scale');
   const header = el('div', 'view__header');
+  const legend = el('ul', 'legend');
+  legend.append(legendItem('strong', 'ルート音'), legendItem('normal', 'スケールの音'));
   header.append(
     el('h2', 'view__title', 'スケール'),
     selectField(
@@ -37,6 +45,7 @@ export function createScaleView(onScaleChange: (tones: readonly SpelledNote[]) =
         render();
       },
     ),
+    legend,
   );
   const keyboardHost = el('div', 'keyboard');
   const degreeList = el('ol', 'degrees');
@@ -44,15 +53,17 @@ export function createScaleView(onScaleChange: (tones: readonly SpelledNote[]) =
 
   function render(): void {
     const scale = findScale(state.scaleId);
-    const tonic = chooseTonic(state.keyPitchClass, scale.mode);
-    const notes = spellScale(tonic, scale);
-    const keys = scaleKeys(state.keyPitchClass, scale, KEYBOARD_KEY_COUNT);
+    const notes = scaleTones(state.keyPitchClass, scale);
+    const keys = new Map(scaleKeys(state.keyPitchClass, scale).map((key) => [key.offset, key]));
 
     keyboardHost.replaceChildren(
       renderKeyboard({
-        keyCount: keys.length,
-        ariaLabel: `${formatNote(tonic)} ${scale.name}: ${notes.map(formatNote).join('・')}`,
-        keyAt: (offset) => ({ label: keys[offset].label, highlight: HIGHLIGHT_BY_ROLE[keys[offset].role] }),
+        range: KEYBOARD_RANGE,
+        ariaLabel: `${formatNote(notes[0])} ${scale.name}: ${notes.map(formatNote).join('・')}`,
+        keyAt: (offset) => {
+          const key = keys.get(offset);
+          return { label: key?.label ?? '', highlight: key ? HIGHLIGHT_BY_ROLE[key.role] : 'none' };
+        },
       }),
     );
 
@@ -63,7 +74,7 @@ export function createScaleView(onScaleChange: (tones: readonly SpelledNote[]) =
         return item;
       }),
     );
-    onScaleChange(notes);
+    onScaleChange(state.keyPitchClass, scale);
   }
 
   render();

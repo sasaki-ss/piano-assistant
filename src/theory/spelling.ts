@@ -87,11 +87,10 @@ export function directionOf(notes: readonly SpelledNote[]): AccidentalDirection 
   return notes.some((n) => n.accidental < 0) ? 'flat' : 'sharp';
 }
 
-/** スケールの構成音をルートにするときはスケールと同じ綴り。ただし三重 ♯・♭ が出るコードとスケール外の音は読みやすい方 */
-export function chordRootIn(pc: number, chord: ChordDefinition, scaleTones: readonly SpelledNote[]): SpelledNote {
-  const inScale = scaleTones.find((n) => pitchClass(n) === pc);
-  if (inScale && spellChord(inScale, chord).every((n) => Math.abs(n.accidental) <= 2)) return inScale;
-  return chooseChordRoot(pc, chord);
+/** スケールの構成音をルートにするときはスケールと同じ綴り。ただし三重 ♯・♭ が出るコードだけは読みやすい方 */
+export function chordRootFromScaleTone(tone: SpelledNote, chord: ChordDefinition): SpelledNote {
+  if (spellChord(tone, chord).every((n) => Math.abs(n.accidental) <= 2)) return tone;
+  return chooseChordRoot(pitchClass(tone), chord);
 }
 
 /** 白鍵は常に幹音名、黒鍵は構成音の綴り */
@@ -99,7 +98,7 @@ export function toneLabel(pc: number, tone: SpelledNote): string {
   return naturalLetterOf(pc) ?? formatNote(tone);
 }
 
-/** 構成音でない黒鍵は向きに合わせて ♯ か ♭ */
+/** 白鍵は幹音名、構成音の黒鍵はその綴り、構成音でない黒鍵は向きに合わせて ♯ か ♭ */
 export function keyLabel(pc: number, tone: SpelledNote | undefined, direction: AccidentalDirection): string {
   if (tone) return toneLabel(pc, tone);
   const natural = naturalLetterOf(pc);
