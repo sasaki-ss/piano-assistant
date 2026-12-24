@@ -40,6 +40,13 @@ export const CHORDS: readonly ChordDefinition[] = [
   { id: 'm6', suffix: 'm6', tones: tones([0, 1], [3, 3], [7, 5], [9, 6]) },
 ];
 
+/** aug に長 7 度を足した和音。ハーモニック・メロディックマイナーの 3 度のダイアトニックコードにだけ出るので、コード側の一覧（CHORDS）には入れない */
+export const AUG_MAJ7: ChordDefinition = {
+  id: 'augMaj7',
+  suffix: 'augMaj7',
+  tones: tones([0, 1], [4, 3], [8, 5], [11, 7]),
+};
+
 export function findChord(id: string): ChordDefinition {
   const chord = CHORDS.find((c) => c.id === id);
   if (!chord) throw new Error(`unknown chord: ${id}`);

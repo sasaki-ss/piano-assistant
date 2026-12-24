@@ -1,3 +1,5 @@
+import { chordName } from '../theory/chords';
+import { diatonicChords } from '../theory/diatonic';
 import { KEYBOARD_RANGE, scaleKeys, scaleTones, type ScaleKeyRole } from '../theory/keys';
 import { formatNote } from '../theory/notes';
 import { SCALES, findScale, type ScaleDefinition } from '../theory/scales';
@@ -68,9 +70,13 @@ export function createScaleView(onScaleChange: (keyPitchClass: number, scale: Sc
     );
 
     degreeList.replaceChildren(
-      ...notes.map((n, i) => {
+      ...diatonicChords(notes).map((chord, i) => {
         const item = el('li', i === 0 ? 'degree degree--tonic' : 'degree');
-        item.append(el('span', 'degree__number', `${i + 1}度`), el('span', 'degree__name', formatNote(n)));
+        item.append(
+          el('span', 'degree__number', `${i + 1}度`),
+          el('span', 'degree__name', chordName(chord.root, chord.triad)),
+          el('span', 'degree__seventh', chordName(chord.root, chord.seventh)),
+        );
         return item;
       }),
     );

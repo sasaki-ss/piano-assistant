@@ -200,6 +200,10 @@ body {
   font-weight: 700;
 }
 
+.degree__seventh {
+  font-size: 12px;
+}
+
 .chord-current {
   display: flex;
   align-items: baseline;
