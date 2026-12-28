@@ -34,6 +34,7 @@ export const CHORDS: readonly ChordDefinition[] = [
   { id: 'maj9', suffix: 'maj9', tones: tones([0, 1], [4, 3], [7, 5], [11, 7], [14, 9]) },
   { id: 'm9', suffix: 'm9', tones: tones([0, 1], [3, 3], [7, 5], [10, 7], [14, 9]) },
   { id: 'add9', suffix: 'add9', tones: tones([0, 1], [4, 3], [7, 5], [14, 9]) },
+  { id: 'madd9', suffix: 'm(add9)', tones: tones([0, 1], [3, 3], [7, 5], [14, 9]) },
   { id: 'sus2', suffix: 'sus2', tones: tones([0, 1], [2, 2], [7, 5]) },
   { id: 'sus4', suffix: 'sus4', tones: tones([0, 1], [5, 4], [7, 5]) },
   { id: '6', suffix: '6', tones: tones([0, 1], [4, 3], [7, 5], [9, 6]) },

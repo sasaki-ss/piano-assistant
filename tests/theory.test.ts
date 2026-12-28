@@ -53,13 +53,14 @@ describe('コード：ルート C の全タイプ', () => {
     maj9: ['C', 'E', 'G', 'B', 'D'],
     m9: ['C', 'E♭', 'G', 'B♭', 'D'],
     add9: ['C', 'E', 'G', 'D'],
+    madd9: ['C', 'E♭', 'G', 'D'],
     sus2: ['C', 'D', 'G'],
     sus4: ['C', 'F', 'G'],
     '6': ['C', 'E', 'G', 'A'],
     m6: ['C', 'E♭', 'G', 'A'],
   };
 
-  it('要件書の 18 タイプがそろっている', () => {
+  it('要件書の 18 タイプと、後から足した madd9 がそろっている', () => {
     expect(CHORDS.map((c) => c.id).sort()).toEqual(Object.keys(expected).sort());
   });
 
@@ -71,7 +72,7 @@ describe('コード：ルート C の全タイプ', () => {
     expect(CHORDS.map((c) => chordName(note('C'), c))).toEqual([
       'C', 'Cm', 'Cdim', 'Caug',
       'C7', 'Cmaj7', 'Cm7', 'Cdim7', 'Cm7♭5', 'CmMaj7',
-      'C9', 'Cmaj9', 'Cm9', 'Cadd9',
+      'C9', 'Cmaj9', 'Cm9', 'Cadd9', 'Cm(add9)',
       'Csus2', 'Csus4',
       'C6', 'Cm6',
     ]);
@@ -82,6 +83,7 @@ describe('コード：押さえる鍵盤の位置', () => {
   it('9th はルートの 1 オクターブ上（+14 半音）に置く', () => {
     expect(chordKeyOffsets(0, findChord('9'))).toEqual([0, 4, 7, 10, 14]);
     expect(chordKeyOffsets(5, findChord('add9'))).toEqual([5, 9, 12, 19]);
+    expect(chordKeyOffsets(0, findChord('madd9'))).toEqual([0, 3, 7, 14]);
     expect(chordKeyOffsets(11, findChord('maj9'))).toEqual([11, 15, 18, 22, 25]);
   });
 

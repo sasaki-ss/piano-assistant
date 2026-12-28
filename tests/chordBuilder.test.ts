@@ -28,7 +28,7 @@ function build(base: ChordBase, toggles: readonly ChordToggle[]): ChordRecipe | 
 const chordIdOf = (r: ChordRecipe | undefined) => (r ? resolveChord(r)?.id : undefined);
 
 describe('コードの組み立て：基本和音＋トグル', () => {
-  it('18 種すべてに組み合わせがあり、その組み合わせから元のコードに戻る', () => {
+  it('すべての種類に組み合わせがあり、その組み合わせから元のコードに戻る', () => {
     for (const chord of CHORDS) {
       expect(resolveChord(recipeOf(chord.id))?.id).toBe(chord.id);
     }
@@ -50,6 +50,8 @@ describe('コードの組み立て：基本和音＋トグル', () => {
     ['minor', ['flat5', '7'], 'm7b5'],
     ['minor', ['7', 'flat5'], 'm7b5'],
     ['major', ['ninth'], 'add9'],
+    ['minor', ['ninth'], 'madd9'],
+    ['minor', ['ninth', '7'], 'm9'],
     ['major', ['7', 'ninth'], '9'],
     ['major', ['ninth', '7'], '9'],
     ['major', ['maj7', 'ninth'], 'maj9'],
@@ -63,7 +65,11 @@ describe('コードの組み立て：基本和音＋トグル', () => {
   it.each([
     ['major', ['flat5']],
     ['major', ['7', 'sixth']],
-    ['minor', ['ninth']],
+    ['minor', ['ninth', 'maj7']],
+    ['minor', ['ninth', 'flat5']],
+    ['dim', ['ninth']],
+    ['aug', ['ninth']],
+    ['sus4', ['ninth']],
     ['dim', ['flat5']],
     ['dim', ['maj7']],
     ['aug', ['7']],
@@ -83,7 +89,7 @@ describe('コードの組み立て：基本和音＋トグル', () => {
   });
 
   it('点いているトグルは消せる。作れない組み合わせになるなら 9 → 6 → ♭5 → 7 の順に外す', () => {
-    expect(chordIdOf(build('minor', ['7', 'ninth', '7']))).toBe('minor');
+    expect(chordIdOf(build('minor', ['7', 'ninth', '7']))).toBe('madd9');
     expect(chordIdOf(build('minor', ['flat5', '7', '7']))).toBe('dim');
     expect(chordIdOf(build('major', ['maj7', 'ninth', 'maj7']))).toBe('add9');
     expect(chordIdOf(build('major', ['sixth', 'sixth']))).toBe('major');
@@ -94,12 +100,14 @@ describe('コードの組み立て：基本和音＋トグル', () => {
     expect(press(build('minor', ['7']), 'major')).toBe('7');
     expect(press(build('minor', ['sixth']), 'major')).toBe('6');
     expect(press(build('minor', ['flat5', '7']), 'major')).toBe('7');
+    expect(press(build('major', ['ninth']), 'minor')).toBe('madd9');
+    expect(press(build('minor', ['ninth']), 'sus4')).toBe('sus4');
     expect(press(build('major', ['7', 'ninth']), 'dim')).toBe('dim7');
     expect(press(build('major', ['7']), 'sus4')).toBe('sus4');
     expect(press(build('major', ['maj7', 'ninth']), 'aug')).toBe('aug');
   });
 
-  it('最初の状態から押せるボタンだけで 18 種すべてにたどり着け、途中で作れない状態にならない', () => {
+  it('最初の状態から押せるボタンだけで すべての種類にたどり着け、途中で作れない状態にならない', () => {
     const key = (r: ChordRecipe) => JSON.stringify(r);
     const seen = new Map<string, ChordRecipe>([[key(INITIAL), INITIAL]]);
     const queue: ChordRecipe[] = [INITIAL];

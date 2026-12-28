@@ -40,6 +40,7 @@ const RECIPES: readonly (readonly [ChordRecipe, string])[] = [
   [recipe('major', { seventh: 'maj7', ninth: true }), 'maj9'],
   [recipe('minor', { seventh: '7', ninth: true }), 'm9'],
   [recipe('major', { ninth: true }), 'add9'],
+  [recipe('minor', { ninth: true }), 'madd9'],
   [recipe('major', { sixth: true }), '6'],
   [recipe('minor', { sixth: true }), 'm6'],
   [recipe('minor', { flat5: true }), 'dim'],
