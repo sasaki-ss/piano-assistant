@@ -19,11 +19,11 @@ import { el } from './dom';
 import { renderKeyboard } from './keyboard';
 
 const TOGGLE_LABELS: Readonly<Record<ChordToggle, string>> = {
-  flat5: '♭5',
-  '7': '7',
-  maj7: 'maj7',
-  ninth: '9',
-  sixth: '6',
+  flat5th: '♭5',
+  '7th': '7',
+  maj7th: 'maj7',
+  '9th': '9',
+  '6th': '6',
 };
 
 const SCALE_DEGREE_COUNT = 7;

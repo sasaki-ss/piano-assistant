@@ -3,10 +3,10 @@ import { findChord, type ChordDefinition } from './chords';
 export const CHORD_BASES = ['major', 'minor', 'dim', 'aug', 'sus2', 'sus4'] as const;
 export type ChordBase = (typeof CHORD_BASES)[number];
 
-export const CHORD_TOGGLES = ['flat5', '7', 'maj7', 'ninth', 'sixth'] as const;
+export const CHORD_TOGGLES = ['flat5th', '7th', 'maj7th', '9th', '6th'] as const;
 export type ChordToggle = (typeof CHORD_TOGGLES)[number];
 
-export type Seventh = 'none' | '7' | 'maj7';
+export type Seventh = 'none' | '7th' | 'maj7th';
 
 /** 基本和音と、オン/オフで重ねる音の組み合わせ */
 export interface ChordRecipe {
@@ -29,16 +29,16 @@ const RECIPES: readonly (readonly [ChordRecipe, string])[] = [
   [recipe('aug'), 'aug'],
   [recipe('sus2'), 'sus2'],
   [recipe('sus4'), 'sus4'],
-  [recipe('major', { seventh: '7' }), '7'],
-  [recipe('major', { seventh: 'maj7' }), 'maj7'],
-  [recipe('minor', { seventh: '7' }), 'm7'],
+  [recipe('major', { seventh: '7th' }), '7'],
+  [recipe('major', { seventh: 'maj7th' }), 'maj7'],
+  [recipe('minor', { seventh: '7th' }), 'm7'],
   // dim に足す 7 だけは短 7 度ではなく減 7 度（半音低い音）
-  [recipe('dim', { seventh: '7' }), 'dim7'],
-  [recipe('minor', { flat5: true, seventh: '7' }), 'm7b5'],
-  [recipe('minor', { seventh: 'maj7' }), 'mMaj7'],
-  [recipe('major', { seventh: '7', ninth: true }), '9'],
-  [recipe('major', { seventh: 'maj7', ninth: true }), 'maj9'],
-  [recipe('minor', { seventh: '7', ninth: true }), 'm9'],
+  [recipe('dim', { seventh: '7th' }), 'dim7'],
+  [recipe('minor', { flat5: true, seventh: '7th' }), 'm7b5'],
+  [recipe('minor', { seventh: 'maj7th' }), 'mMaj7'],
+  [recipe('major', { seventh: '7th', ninth: true }), '9'],
+  [recipe('major', { seventh: 'maj7th', ninth: true }), 'maj9'],
+  [recipe('minor', { seventh: '7th', ninth: true }), 'm9'],
   [recipe('major', { ninth: true }), 'add9'],
   [recipe('minor', { ninth: true }), 'madd9'],
   [recipe('major', { sixth: true }), '6'],
@@ -71,28 +71,28 @@ export function baseChord(base: ChordBase): ChordDefinition {
 
 export function isToggleOn(r: ChordRecipe, toggle: ChordToggle): boolean {
   switch (toggle) {
-    case 'flat5':
+    case 'flat5th':
       return r.flat5;
-    case '7':
-    case 'maj7':
+    case '7th':
+    case 'maj7th':
       return r.seventh === toggle;
-    case 'ninth':
+    case '9th':
       return r.ninth;
-    case 'sixth':
+    case '6th':
       return r.sixth;
   }
 }
 
 function flip(r: ChordRecipe, toggle: ChordToggle): ChordRecipe {
   switch (toggle) {
-    case 'flat5':
+    case 'flat5th':
       return { ...r, flat5: !r.flat5 };
-    case '7':
-    case 'maj7':
+    case '7th':
+    case 'maj7th':
       return { ...r, seventh: r.seventh === toggle ? 'none' : toggle };
-    case 'ninth':
+    case '9th':
       return { ...r, ninth: !r.ninth };
-    case 'sixth':
+    case '6th':
       return { ...r, sixth: !r.sixth };
   }
 }
